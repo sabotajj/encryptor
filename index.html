@@ -1,0 +1,92 @@
+<html>
+<head>
+    <script type="text/javascript" src="https://sabotajj.bitbucket.io/aes.js"></script>
+    <script>
+	
+		
+        const onTextChange = function(){
+            
+			
+			
+			var keyText = document.getElementById("key").value || receivedKeyText;
+            var myKey = aesjs.utils.utf8.toBytes(keyText);
+
+            //complete the missing parts with 1
+            var nextKeySize = 16;
+            if(myKey.length>16) nextKeySize = 24;
+            else if(myKey.length>24) nextKeySize = 32;
+            let key = new Uint8Array(nextKeySize);
+            key.set(myKey,0);
+            let passText = document.getElementById("pass").value || receivedPass;
+            // An example 128-bit key (16 bytes * 8 bits/byte = 128 bits)
+            //var key = [ 2, 2, 3, 4, 5, 6, 7, 9, 9, 10, 11, 12, 13, 14, 15, 16 ];
+
+// Convert text to bytes
+            //var text = 'Text may be any length you wish, no padding is required.';
+            let text = passText;
+            let textBytes = aesjs.utils.utf8.toBytes(text);
+
+// The counter is optional, and if omitted will begin at 1
+            let aesCtr = new aesjs.ModeOfOperation.ctr(key, new aesjs.Counter(5));
+            let encryptedBytes = aesCtr.encrypt(textBytes);
+
+// To print or store the binary data, you may convert it to hex
+            let encryptedHex = aesjs.utils.hex.fromBytes(encryptedBytes);
+            let urlElement = document.getElementById("urlToPassword");
+            urlElement.innerText = `${window.location.hostname}?key=${keyText}&pass=${passText}`;
+            urlElement.href=`?key=${keyText}&pass=${passText}`;
+            console.log(encryptedHex);
+// "a338eda3874ed884b6199150d36f49988c90f5c47fe7792b0cf8c7f77eeffd87
+//  ea145b73e82aefcf2076f881c88879e4e25b1d7b24ba2788"
+
+// When ready to decrypt the hex string, convert it back to bytes
+            let decryptedText='';
+            try {
+                let encryptedBytes = aesjs.utils.hex.toBytes(passText);
+
+// The counter mode of operation maintains internal state, so to
+// decrypt a new instance must be instantiated.
+                let aesCtr = new aesjs.ModeOfOperation.ctr(key, new aesjs.Counter(5));
+                let decryptedBytes = aesCtr.decrypt(encryptedBytes);
+
+// Convert our bytes back into text
+                decryptedText = aesjs.utils.utf8.fromBytes(decryptedBytes);
+                console.log(decryptedText);
+            }
+            catch(e){}
+// "Text may be any length you wish, no padding is required."
+            document.getElementById("result").innerText = encryptedHex;
+            document.getElementById("decryptedresult").innerText = decryptedText;
+        }
+    </script>
+    <title>
+        My own encryptor
+    </title>
+</head>
+<body>
+<h1>This site is for experimental purposes, for AES encryption study</h1>
+<h1> Do Not use for Sensitive information</h1>
+Key
+<input type="text" id="key" onkeyup="onTextChange()"/><br>
+Pass
+<input type="text" id="pass" onkeyup="onTextChange()"/>
+<br>
+<h2>Encryption</h2><br/>
+<label id="result"></label><br>
+<h2>Decrypted</h2><br/>
+<label id="decryptedresult"></label>
+<h2>Url to this password</h2>
+<a id="urlToPassword"></a>
+</body>
+<script>
+	let queryParams = new URLSearchParams(window.location.search);
+	let receivedKeyText = queryParams.get('key');
+	let receivedPass = queryParams.get('pass');
+		
+	document.getElementById("key").value = receivedKeyText;
+	document.getElementById("pass").value = receivedPass;
+		
+	if (receivedKeyText && receivedPass) onTextChange();
+
+</script>
+</html>
